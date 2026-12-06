@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign In | COVID-19 Big Data Analytics</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, "Segoe UI", sans-serif;
+      color: #e8f1fc;
+      background: #07111f;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      display: grid;
+      min-height: 100vh;
+      margin: 0;
+      padding: 24px;
+      place-items: center;
+      overflow-x: hidden;
+      background:
+        radial-gradient(ellipse at 12% 8%, rgba(24, 179, 196, .16), transparent 34%),
+        radial-gradient(ellipse at 88% 22%, rgba(71, 108, 192, .14), transparent 38%),
+        radial-gradient(ellipse at 52% 100%, rgba(15, 110, 139, .12), transparent 42%),
+        linear-gradient(140deg, #050d19 0%, #0a192b 48%, #091322 100%);
+    }
+    .ambient-art {
+      position: fixed;
+      z-index: 0;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: .12;
+      filter: drop-shadow(0 0 18px rgba(77, 210, 235, .35));
+      pointer-events: none;
+    }
+    main {
+      position: relative;
+      z-index: 1;
+      width: min(100%, 430px);
+    }
+    .login-card {
+      padding: 34px;
+      border: 1px solid rgba(170, 211, 235, .17);
+      border-radius: 20px;
+      background: rgba(13, 27, 46, .74);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, .34), inset 0 1px 0 rgba(255, 255, 255, .05);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+    .brand {
+      display: grid;
+      justify-items: center;
+      margin-bottom: 28px;
+      text-align: center;
+    }
+    .brand-mark {
+      width: 64px;
+      height: 64px;
+      margin-bottom: 15px;
+      filter: drop-shadow(0 0 10px rgba(89, 226, 241, .48));
+    }
+    h1 { margin: 0 0 8px; font-size: 1.45rem; }
+    .subtitle { margin: 0; color: #a4b5cb; font-size: .92rem; }
+    .field { display: grid; gap: 8px; margin-bottom: 17px; }
+    label { color: #b6c8dc; font-size: .9rem; font-weight: 600; }
+    input {
+      width: 100%;
+      padding: 12px 13px;
+      border: 1px solid rgba(170, 198, 225, .22);
+      border-radius: 9px;
+      background: rgba(4, 12, 23, .62);
+      color: #e8f1fc;
+      font: inherit;
+    }
+    .password-input-wrap { position: relative; }
+    .password-input-wrap input { padding-right: 48px; }
+    input:focus-visible, button:focus-visible {
+      outline: 2px solid #66cde0;
+      outline-offset: 2px;
+    }
+    button {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid rgba(97, 219, 233, .35);
+      border-radius: 9px;
+      color: #eaffff;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+      transition: background .18s ease, border-color .18s ease, transform .18s ease;
+    }
+    button:hover { transform: translateY(-1px); }
+    .password-toggle {
+      position: absolute;
+      top: 50%;
+      right: 8px;
+      display: grid;
+      width: 32px;
+      height: 32px;
+      padding: 6px;
+      transform: translateY(-50%);
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: #a4b5cb;
+    }
+    .password-toggle:hover {
+      transform: translateY(-50%);
+      background: rgba(169, 196, 220, .1);
+      color: #80e9f2;
+    }
+    .password-toggle svg { width: 20px; height: 20px; }
+    .password-toggle .eye-closed { display: none; }
+    .password-toggle[aria-pressed="true"] .eye-open { display: none; }
+    .password-toggle[aria-pressed="true"] .eye-closed { display: block; }
+    .sign-in {
+      margin-top: 5px;
+      background: linear-gradient(110deg, rgba(20, 148, 171, .85), rgba(52, 126, 181, .82));
+      box-shadow: 0 8px 24px rgba(23, 143, 166, .2);
+    }
+    .sign-in:hover { background: linear-gradient(110deg, #168fa5, #347eb5); }
+    .quick-demo {
+      margin-top: 11px;
+      border-color: rgba(170, 198, 225, .18);
+      background: rgba(169, 196, 220, .07);
+      color: #bfd0e2;
+      font-size: .9rem;
+    }
+    .quick-demo:hover { background: rgba(169, 196, 220, .13); }
+    .error {
+      margin: 0 0 17px;
+      padding: 10px 12px;
+      border: 1px solid rgba(255, 116, 112, .25);
+      border-radius: 8px;
+      background: rgba(255, 116, 112, .1);
+      color: #ffc0bc;
+      font-size: .88rem;
+    }
+    .success {
+      margin: 0 0 17px;
+      padding: 10px 12px;
+      border: 1px solid rgba(97, 219, 160, .25);
+      border-radius: 8px;
+      background: rgba(97, 219, 160, .1);
+      color: #a9f0c9;
+      font-size: .88rem;
+    }
+    .account-link {
+      margin: 18px 0 0;
+      color: #a4b5cb;
+      font-size: .9rem;
+      text-align: center;
+    }
+    .account-link a { color: #80e9f2; text-decoration: none; }
+    .account-link a:hover { text-decoration: underline; }
+    @media (max-width: 480px) {
+      body { padding: 16px; }
+      .login-card { padding: 28px 22px; }
+    }
+  </style>
+</head>
+<body>
+  <svg class="ambient-art" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    <g fill="none" stroke="#70d7e9" stroke-width="1.5">
+      <path d="M70 170 170 220 270 170 370 230M170 220v110l100 55 100-55M1010 100l105 60 105-55 110 65M1115 160v110l105 55 110-55M90 680l100-55 100 60 100-55M190 625V510M1190 650l90-55 90 55"/>
+      <circle cx="170" cy="220" r="5"/><circle cx="270" cy="170" r="5"/><circle cx="370" cy="230" r="5"/>
+      <circle cx="170" cy="330" r="5"/><circle cx="270" cy="385" r="5"/><circle cx="370" cy="330" r="5"/>
+      <circle cx="1115" cy="160" r="5"/><circle cx="1220" cy="105" r="5"/><circle cx="1330" cy="170" r="5"/>
+      <circle cx="1115" cy="270" r="5"/><circle cx="1220" cy="325" r="5"/><circle cx="1330" cy="270" r="5"/>
+      <circle cx="190" cy="625" r="5"/><circle cx="290" cy="685" r="5"/><circle cx="390" cy="630" r="5"/>
+    </g>
+    <g transform="translate(735 450)" fill="none" stroke="#8bbcff" stroke-width="1.5">
+      <circle r="39"/>
+      <circle r="18"/>
+      <path d="M0-39v-25M0 39v25M-39 0h-25M39 0h25M-27-27l-18-18M27 27l18 18M27-27l18-18M-27 27l-18 18"/>
+      <circle cx="0" cy="-69" r="4" fill="#8bbcff"/><circle cx="0" cy="69" r="4" fill="#8bbcff"/>
+      <circle cx="-69" cy="0" r="4" fill="#8bbcff"/><circle cx="69" cy="0" r="4" fill="#8bbcff"/>
+      <circle cx="-49" cy="-49" r="4" fill="#8bbcff"/><circle cx="49" cy="49" r="4" fill="#8bbcff"/>
+      <circle cx="49" cy="-49" r="4" fill="#8bbcff"/><circle cx="-49" cy="49" r="4" fill="#8bbcff"/>
+    </g>
+  </svg>
+  <main>
+    <section class="login-card" aria-labelledby="login-heading">
+      <header class="brand">
+        <svg class="brand-mark" viewBox="0 0 64 64" role="img" aria-label="COVID-19 virus and medical cross logo">
+          <defs>
+            <radialGradient id="virus-fill" cx="50%" cy="45%" r="65%">
+              <stop offset="0%" stop-color="#55dbea" stop-opacity=".38"/>
+              <stop offset="100%" stop-color="#178cae" stop-opacity=".08"/>
+            </radialGradient>
+          </defs>
+          <g fill="none" stroke="#80e9f2" stroke-linecap="round" stroke-width="2">
+            <path d="M32 3v9M32 52v9M3 32h9M52 32h9M11.5 11.5l6.4 6.4M46.1 46.1l6.4 6.4M52.5 11.5l-6.4 6.4M17.9 46.1l-6.4 6.4"/>
+            <circle cx="32" cy="32" r="20" fill="url(#virus-fill)" stroke-width="2.5"/>
+            <circle cx="32" cy="32" r="14" stroke="#9af2f4" stroke-opacity=".62"/>
+            <path d="M32 25v14M25 32h14" stroke="#d3ffff" stroke-width="3.5"/>
+          </g>
+          <g fill="#b5fbff" stroke="#071522" stroke-width="1">
+            <circle cx="32" cy="5" r="3"/><circle cx="32" cy="59" r="3"/>
+            <circle cx="5" cy="32" r="3"/><circle cx="59" cy="32" r="3"/>
+            <circle cx="13.5" cy="13.5" r="3"/><circle cx="50.5" cy="50.5" r="3"/>
+            <circle cx="50.5" cy="13.5" r="3"/><circle cx="13.5" cy="50.5" r="3"/>
+          </g>
+        </svg>
+        <h1 id="login-heading">COVID-19 Big Data Analytics</h1>
+        <p class="subtitle">Sign in to access the analytics dashboard.</p>
+      </header>
+      {% if error %}
+        <p class="error" role="alert">{{ error }}</p>
+      {% endif %}
+      {% for category, message in get_flashed_messages(with_categories=true) %}
+        <p class="{{ category }}" role="{{ 'status' if category == 'success' else 'alert' }}">{{ message }}</p>
+      {% endfor %}
+      <form method="post" action="{{ url_for('login') }}" id="login-form">
+        <div class="field">
+          <label for="username">Username</label>
+          <input id="username" name="username" type="text" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="password-input-wrap">
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+            <button class="password-toggle" type="button" aria-label="Show password" aria-controls="password" aria-pressed="false" data-password-toggle data-password-label="password">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <g class="eye-open">
+                  <path d="M2.5 12s3.4-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.4 6.5-9.5 6.5S2.5 12 2.5 12Z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </g>
+                <g class="eye-closed">
+                  <path d="m3 3 18 18M10.6 5.6A10.8 10.8 0 0 1 12 5.5c6.1 0 9.5 6.5 9.5 6.5a15.7 15.7 0 0 1-3.1 3.8M6.2 6.2C3.9 7.8 2.5 12 2.5 12s3.4 6.5 9.5 6.5a10 10 0 0 0 3-.5"/>
+                  <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>
+                </g>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <button class="sign-in" type="submit">Sign In</button>
+        <button class="quick-demo" type="button" id="quick-demo">Quick Demo Login</button>
+      </form>
+      <p class="account-link">Don't have an account? <a href="{{ url_for('register') }}">Register here</a></p>
+    </section>
+  </main>
+  <script>
+    document.getElementById("quick-demo").addEventListener("click", function () {
+      document.getElementById("username").value = "admin";
+      document.getElementById("password").value = "bda2026";
+      document.getElementById("login-form").requestSubmit();
+    });
+    document.querySelectorAll("[data-password-toggle]").forEach(function (toggle) {
+      var input = document.getElementById(toggle.getAttribute("aria-controls"));
+      toggle.addEventListener("click", function () {
+        var showPassword = input.type === "password";
+        input.type = showPassword ? "text" : "password";
+        toggle.setAttribute("aria-pressed", String(showPassword));
+        toggle.setAttribute("aria-label", (showPassword ? "Hide " : "Show ") + toggle.getAttribute("data-password-label"));
+      });
+    });
+  </script>
+</body>
+</html>

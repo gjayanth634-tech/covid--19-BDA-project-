@@ -1,0 +1,1592 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>COVID-19 Big Data Analytics Dashboard</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, "Segoe UI", sans-serif;
+      color: #e8f1fc;
+      background: #07111f;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 34px 0;
+      overflow-x: hidden;
+      background:
+        radial-gradient(ellipse at 12% 8%, rgba(24, 179, 196, .16), transparent 34%),
+        radial-gradient(ellipse at 88% 22%, rgba(71, 108, 192, .14), transparent 38%),
+        radial-gradient(ellipse at 52% 100%, rgba(15, 110, 139, .12), transparent 42%),
+        linear-gradient(140deg, #050d19 0%, #0a192b 48%, #091322 100%);
+    }
+    .ambient-art {
+      position: fixed;
+      z-index: 0;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: .12;
+      filter: drop-shadow(0 0 18px rgba(77, 210, 235, .35));
+      pointer-events: none;
+    }
+    main { position: relative; z-index: 1; width: 95%; max-width: 1400px; margin: 0 auto; }
+    .header, .panel {
+      border: 1px solid rgba(170, 211, 235, .15);
+      border-radius: 18px;
+      background: rgba(13, 27, 46, .70);
+      box-shadow:
+        0 18px 48px rgba(0, 0, 0, .24),
+        inset 0 1px 0 rgba(255, 255, 255, .045);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .header { padding: 26px 32px; margin-bottom: 22px; }
+    .brand-heading { display: flex; align-items: center; gap: 16px; }
+    .brand-mark {
+      flex: 0 0 auto;
+      width: 54px;
+      height: 54px;
+      filter: drop-shadow(0 0 10px rgba(89, 226, 241, .48));
+    }
+    h1 { margin: 0 0 8px; font-size: clamp(1.5rem, 4vw, 2rem); }
+    .subtitle, .muted { color: #a4b5cb; }
+    .subtitle { margin: 0; }
+    .telemetry-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px 24px;
+      margin-bottom: 12px;
+      padding: 11px 18px;
+      border: 1px solid rgba(151, 196, 224, .16);
+      border-radius: 12px;
+      background: rgba(13, 27, 46, .72);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, .18), inset 0 1px 0 rgba(255, 255, 255, .04);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: #c3d2e3;
+      font-size: .84rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .telemetry-items {
+      display: flex;
+      align-items: center;
+      gap: 12px 24px;
+      flex-wrap: wrap;
+    }
+    .telemetry-actions { display: flex; align-items: center; gap: 14px; }
+    .telemetry-item { display: inline-flex; align-items: center; gap: 8px; }
+    .logout-button {
+      padding: 6px 10px;
+      border: 1px solid rgba(151, 196, 224, .2);
+      border-radius: 7px;
+      background: rgba(169, 196, 220, .07);
+      color: #c3d2e3;
+      font: inherit;
+      font-size: .78rem;
+      cursor: pointer;
+    }
+    .logout-button:hover { background: rgba(169, 196, 220, .14); }
+    .logout-button:focus-visible { outline: 2px solid #66cde0; outline-offset: 2px; }
+    .health-dot {
+      width: 8px;
+      height: 8px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background: #64e6b7;
+      box-shadow: 0 0 8px rgba(100, 230, 183, .8), 0 0 16px rgba(100, 230, 183, .4);
+    }
+    .health-dot.disconnected {
+      background: #ff7777;
+      box-shadow: 0 0 8px rgba(255, 119, 119, .75), 0 0 16px rgba(255, 119, 119, .35);
+    }
+    .telemetry-health { color: #91edca; font-weight: 650; }
+    .telemetry-health.disconnected { color: #ffc0bc; }
+    .telemetry-label { color: #91a6be; }
+    .watchlist-banner {
+      margin-bottom: 22px;
+      padding: 17px 20px;
+      border: 1px solid rgba(255, 116, 112, .27);
+      border-left: 3px solid rgba(255, 116, 112, .78);
+      border-radius: 14px;
+      background: linear-gradient(110deg, rgba(91, 29, 42, .34), rgba(30, 25, 43, .76));
+      box-shadow: 0 14px 36px rgba(0, 0, 0, .2), inset 0 1px 0 rgba(255, 255, 255, .04);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    .watchlist-banner[hidden] { display: none; }
+    .watchlist-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .watchlist-heading h2 { margin: 0; color: #ffc0bc; font-size: 1.02rem; }
+    .watchlist-heading p { margin: 5px 0 0; color: #c2b9c3; font-size: .84rem; }
+    .watchlist-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+      gap: 9px;
+      margin: 14px 0 0;
+      padding: 0 6px 0 0;
+      list-style: none;
+      max-height: 360px;
+      overflow-y: auto;
+      color-scheme: dark;
+    }
+    .watchlist-list li { min-width: 0; }
+    .watchlist-item {
+      display: grid;
+      gap: 4px;
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid rgba(255, 133, 129, .16);
+      border-radius: 9px;
+      background: rgba(15, 20, 35, .42);
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    .watchlist-item:hover {
+      border-color: rgba(255, 133, 129, .42);
+      background: rgba(30, 25, 43, .72);
+    }
+    .watchlist-item:focus-visible {
+      outline: 2px solid #ffaaa5;
+      outline-offset: 2px;
+    }
+    .watchlist-item strong { color: #ffe0dd; font-size: .88rem; }
+    .watchlist-item span { color: #d3bfc5; font-size: .8rem; }
+    .watchlist-clear { margin: 12px 0 0; }
+    .dismiss-watchlist {
+      padding: 6px 10px;
+      border: 1px solid rgba(255, 184, 178, .24);
+      border-radius: 7px;
+      background: rgba(30, 18, 30, .35);
+      color: #ffd1ce;
+      font: inherit;
+      font-size: .78rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .dismiss-watchlist:hover { background: rgba(255, 116, 112, .13); }
+    .dismiss-watchlist:focus-visible { outline: 2px solid #ffaaa5; outline-offset: 2px; }
+    .dismiss-watchlist[hidden] { display: none; }
+    .watchlist-banner[hidden] .dismiss-watchlist { display: none; }
+    .panel { padding: 24px; }
+    .dashboard-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 18px;
+      padding: 16px 20px;
+    }
+    .metric-control { display: flex; align-items: center; gap: 12px; }
+    .metric-control label { color: #b6c8dc; font-weight: 600; white-space: nowrap; }
+    .metric-select, .search {
+      padding: 10px 12px;
+      border: 1px solid rgba(170, 198, 225, .22);
+      border-radius: 8px;
+      background: rgba(4, 12, 23, .62);
+      color: #e8f1fc;
+      font: inherit;
+    }
+    .metric-select { min-width: 270px; }
+    .metric-select:focus-visible, .search:focus-visible, .button:focus-visible {
+      outline: 2px solid #66cde0;
+      outline-offset: 2px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .kpi-card {
+      padding: 22px 24px;
+      border: 1px solid rgba(170, 211, 235, .15);
+      border-radius: 18px;
+      background: rgba(13, 27, 46, .70);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, .24), inset 0 1px 0 rgba(255, 255, 255, .045);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .kpi-label { display: block; color: #a4b5cb; font-size: .9rem; }
+    .kpi-value {
+      display: block;
+      margin-top: 10px;
+      color: #e8f1fc;
+      font-size: clamp(1.7rem, 3vw, 2.25rem);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      letter-spacing: -.03em;
+    }
+    .kpi-detail { display: block; margin-top: 7px; color: #83e6c6; font-size: .84rem; }
+    .chart-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+    .chart-panel { min-width: 0; }
+    .chart-panel h2 { margin: 0 0 18px; font-size: 1.05rem; }
+    .chart-container { position: relative; height: 310px; }
+    .country-chart-scroll { width: 100%; overflow-x: auto; }
+    .country-chart-container { min-width: 100%; }
+    .simulator-panel { margin-bottom: 22px; }
+    .simulator-panel > .toolbar { align-items: flex-start; }
+    .simulator-panel .toolbar h2 { margin-bottom: 6px; }
+    .simulator-layout {
+      display: grid;
+      grid-template-columns: minmax(260px, .8fr) minmax(0, 1.7fr);
+      align-items: stretch;
+      gap: 16px;
+    }
+    .simulator-controls {
+      display: grid;
+      align-content: start;
+      gap: 16px;
+      padding: 18px;
+      border: 1px solid rgba(170, 211, 235, .13);
+      border-radius: 12px;
+      background: rgba(4, 12, 23, .36);
+    }
+    .simulator-control label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 9px;
+      color: #b6c8dc;
+      font-size: .86rem;
+      font-weight: 600;
+    }
+    .simulator-select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid rgba(170, 198, 225, .22);
+      border-radius: 8px;
+      background: rgba(4, 12, 23, .72);
+      color: #e8f1fc;
+      font: inherit;
+    }
+    .simulator-select:focus-visible, .simulator-range:focus-visible {
+      outline: 2px solid #66cde0;
+      outline-offset: 3px;
+    }
+    .simulator-range {
+      width: 100%;
+      accent-color: #4cd5aa;
+      cursor: pointer;
+    }
+    .simulator-strength {
+      color: #8de8c8;
+      font-variant-numeric: tabular-nums;
+    }
+    .simulator-hint { margin: 7px 0 0; color: #91a6be; font-size: .79rem; }
+    .simulator-impact {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 120px;
+      padding: 18px 20px;
+      border: 1px solid rgba(76, 213, 170, .24);
+      border-radius: 12px;
+      background: linear-gradient(120deg, rgba(28, 100, 84, .25), rgba(11, 34, 43, .6));
+    }
+    .simulator-impact-label { color: #b7d9d0; font-size: .9rem; }
+    .simulator-impact-value {
+      display: block;
+      margin-top: 6px;
+      color: #8de8c8;
+      font-size: clamp(1.7rem, 3vw, 2.25rem);
+      font-variant-numeric: tabular-nums;
+      font-weight: 750;
+      letter-spacing: -.03em;
+    }
+    .simulator-impact-context { margin: 6px 0 0; color: #a4b5cb; font-size: .8rem; }
+    .simulator-chart-container { position: relative; height: 330px; margin-top: 20px; }
+    .comparison-selectors {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .comparison-select label, .region-filter-label {
+      display: block;
+      margin-bottom: 7px;
+      color: #b6c8dc;
+      font-size: .86rem;
+      font-weight: 600;
+    }
+    .comparison-select select, .region-filter {
+      width: 100%;
+      min-width: 0;
+      padding: 10px 12px;
+      border: 1px solid rgba(170, 198, 225, .22);
+      border-radius: 8px;
+      background: rgba(4, 12, 23, .62);
+      color: #e8f1fc;
+      font: inherit;
+    }
+    .comparison-select select:focus-visible, .region-filter:focus-visible {
+      outline: 2px solid #66cde0;
+      outline-offset: 2px;
+    }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .toolbar h2 { margin: 0; font-size: 1.15rem; }
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 0 0 auto;
+      flex-wrap: nowrap;
+    }
+    .search-controls { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; }
+    .search { width: min(290px, 100%); }
+    .search::placeholder { color: #8294aa; }
+    .button {
+      padding: 10px 14px;
+      border: 1px solid rgba(104, 210, 226, .32);
+      border-radius: 8px;
+      background: rgba(35, 128, 150, .2);
+      color: #d7f8fb;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .button:hover:not(:disabled) { background: rgba(35, 148, 166, .34); }
+    .button:disabled { opacity: .48; cursor: not-allowed; }
+    .download-button { border-color: rgba(98, 215, 177, .34); background: rgba(38, 142, 113, .2); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; min-width: 1180px; border-collapse: collapse; text-align: left; }
+    th, td { padding: 13px 14px; border-bottom: 1px solid rgba(181, 205, 231, .11); }
+    th {
+      color: #a9bad0;
+      background: rgba(158, 196, 233, .055);
+      font-size: .82rem;
+      letter-spacing: .03em;
+      text-transform: uppercase;
+    }
+    td:last-child, th:last-child { text-align: right; }
+    .number { text-align: right; font-variant-numeric: tabular-nums; }
+    tbody tr:hover { background: rgba(98, 196, 230, .055); }
+    td.number { color: #c3f1fa; font-weight: 600; }
+    .risk-badge {
+      display: inline-flex;
+      min-width: 70px;
+      justify-content: center;
+      padding: 5px 9px;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      font-size: .78rem;
+      font-weight: 700;
+      letter-spacing: .02em;
+    }
+    .risk-high { color: #ffc0bc; border-color: rgba(255, 116, 112, .28); background: rgba(255, 116, 112, .13); }
+    .risk-medium { color: #ffd99b; border-color: rgba(255, 190, 86, .28); background: rgba(255, 190, 86, .13); }
+    .risk-low { color: #8de8c8; border-color: rgba(94, 224, 185, .25); background: rgba(48, 193, 157, .12); }
+    .country-report-dialog {
+      width: min(700px, calc(100vw - 32px));
+      max-height: min(90vh, 820px);
+      padding: 0;
+      overflow: auto;
+      border: 1px solid rgba(170, 211, 235, .2);
+      border-radius: 16px;
+      background: rgba(13, 27, 46, .97);
+      color: #e8f1fc;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, .48), inset 0 1px 0 rgba(255, 255, 255, .05);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+    .country-report-dialog::backdrop {
+      background: rgba(2, 8, 17, .76);
+      backdrop-filter: blur(4px);
+    }
+    .country-report-content { padding: 24px; }
+    .country-report-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .country-report-heading h2 { margin: 0; font-size: 1.3rem; }
+    .country-report-kicker { margin: 0 0 5px; color: #83dfea; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .country-report-close { flex: 0 0 auto; padding: 7px 10px; }
+    .country-report-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .country-report-stat {
+      min-width: 0;
+      padding: 12px;
+      border: 1px solid rgba(170, 211, 235, .13);
+      border-radius: 10px;
+      background: rgba(4, 12, 23, .36);
+    }
+    .country-report-stat dt { color: #9fb2ca; font-size: .76rem; }
+    .country-report-stat dd {
+      margin: 7px 0 0;
+      color: #e8f1fc;
+      font-size: 1rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+    .country-report-chart-section { margin-top: 20px; }
+    .country-report-chart-section h3 { margin: 0 0 10px; font-size: .95rem; }
+    .country-report-chart-container {
+      position: relative;
+      height: 190px;
+      padding: 12px;
+      border: 1px solid rgba(170, 211, 235, .12);
+      border-radius: 10px;
+      background: rgba(4, 12, 23, .28);
+    }
+    .state-breakdown { margin-top: 20px; }
+    .state-breakdown h3 { margin: 0 0 10px; font-size: .95rem; }
+    .state-breakdown-message {
+      margin: 0;
+      padding: 12px 14px;
+      border: 1px solid rgba(170, 211, 235, .12);
+      border-radius: 9px;
+      background: rgba(4, 12, 23, .28);
+      color: #a4b5cb;
+      font-size: .88rem;
+    }
+    .state-breakdown-message[hidden], .state-table-wrap[hidden] { display: none; }
+    .state-table-wrap {
+      overflow-x: auto;
+      border: 1px solid rgba(170, 211, 235, .12);
+      border-radius: 9px;
+    }
+    .state-search-controls {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(170, 211, 235, .12);
+      background: rgba(4, 12, 23, .28);
+    }
+    .state-search-label { color: #a4b5cb; font-size: .82rem; }
+    .state-search {
+      width: min(100%, 300px);
+      padding: 8px 10px;
+      border: 1px solid rgba(170, 211, 235, .2);
+      border-radius: 7px;
+      background: rgba(4, 12, 23, .48);
+      color: #e8f1fc;
+      color-scheme: dark;
+    }
+    .state-table { min-width: 780px; }
+    .state-table th, .state-table td { padding: 10px 12px; }
+    .state-table td { color: #d3e2f2; font-size: .86rem; }
+    .country-report-actions { display: flex; justify-content: flex-end; margin-top: 18px; }
+    @media (max-width: 620px) {
+      .country-report-content { padding: 20px 16px; }
+      .country-report-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .country-report-heading { gap: 10px; }
+    }
+    .notice {
+      padding: 18px;
+      border: 1px solid rgba(170, 198, 225, .14);
+      border-radius: 9px;
+      background: rgba(169, 196, 220, .07);
+      color: #b7c7da;
+    }
+    .error {
+      border-color: rgba(255, 116, 112, .2);
+      background: rgba(255, 116, 112, .1);
+      color: #ffc0bc;
+    }
+    @media (max-width: 900px) {
+      .chart-grid { grid-template-columns: 1fr; }
+      .simulator-layout { grid-template-columns: 1fr; }
+      .telemetry-bar { align-items: flex-start; flex-direction: column; }
+      .comparison-selectors { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .dashboard-controls { align-items: flex-start; flex-direction: column; }
+      .toolbar-actions { width: 100%; flex-wrap: wrap; justify-content: flex-start; }
+      .search-controls { flex-wrap: wrap; }
+    }
+    @media (max-width: 620px) {
+      body { padding: 20px 0; }
+      .header, .panel { padding: 20px 16px; }
+      .toolbar { align-items: stretch; flex-direction: column; }
+      .toolbar-actions, .search-controls { align-items: stretch; flex-direction: column; width: 100%; }
+      .search, .metric-select { width: 100%; min-width: 0; }
+      .metric-control { align-items: stretch; flex-direction: column; width: 100%; }
+      .brand-mark { width: 44px; height: 44px; }
+      .brand-heading { align-items: flex-start; gap: 12px; }
+      .kpi-grid { grid-template-columns: 1fr; gap: 12px; }
+      .kpi-card { padding: 18px; }
+      .chart-container { height: 270px; }
+      .simulator-chart-container { height: 270px; }
+    }
+  </style>
+</head>
+<body>
+  <svg class="ambient-art" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    <g fill="none" stroke="#70d7e9" stroke-width="1.5">
+      <path d="M70 170 170 220 270 170 370 230M170 220v110l100 55 100-55M1010 100l105 60 105-55 110 65M1115 160v110l105 55 110-55M90 680l100-55 100 60 100-55M190 625V510M1190 650l90-55 90 55"/>
+      <circle cx="170" cy="220" r="5"/><circle cx="270" cy="170" r="5"/><circle cx="370" cy="230" r="5"/>
+      <circle cx="170" cy="330" r="5"/><circle cx="270" cy="385" r="5"/><circle cx="370" cy="330" r="5"/>
+      <circle cx="1115" cy="160" r="5"/><circle cx="1220" cy="105" r="5"/><circle cx="1330" cy="170" r="5"/>
+      <circle cx="1115" cy="270" r="5"/><circle cx="1220" cy="325" r="5"/><circle cx="1330" cy="270" r="5"/>
+      <circle cx="190" cy="625" r="5"/><circle cx="290" cy="685" r="5"/><circle cx="390" cy="630" r="5"/>
+    </g>
+    <g transform="translate(735 450)" fill="none" stroke="#8bbcff" stroke-width="1.5">
+      <circle r="39"/>
+      <circle r="18"/>
+      <path d="M0-39v-25M0 39v25M-39 0h-25M39 0h25M-27-27l-18-18M27 27l18 18M27-27l18-18M-27 27l-18 18"/>
+      <circle cx="0" cy="-69" r="4" fill="#8bbcff"/><circle cx="0" cy="69" r="4" fill="#8bbcff"/>
+      <circle cx="-69" cy="0" r="4" fill="#8bbcff"/><circle cx="69" cy="0" r="4" fill="#8bbcff"/>
+      <circle cx="-49" cy="-49" r="4" fill="#8bbcff"/><circle cx="49" cy="49" r="4" fill="#8bbcff"/>
+      <circle cx="49" cy="-49" r="4" fill="#8bbcff"/><circle cx="-49" cy="49" r="4" fill="#8bbcff"/>
+    </g>
+  </svg>
+  <main>
+    <section class="telemetry-bar" aria-label="System health and query telemetry">
+      <div class="telemetry-items">
+        <span class="telemetry-item telemetry-health {{ 'disconnected' if not mongo_connected else '' }}">
+          <span class="health-dot {{ 'disconnected' if not mongo_connected else '' }}" aria-hidden="true"></span>
+          {{ "MongoDB Connected" if mongo_connected else "MongoDB Unavailable" }} (127.0.0.1:27017)
+        </span>
+        <span class="telemetry-item">
+          <span class="telemetry-label">Pipeline:</span>
+          {{ "{:,}".format(raw_row_count) if raw_row_count is not none else "Unavailable" }} Raw Rows
+          &rarr; {{ "{:,}".format(summary_count) }} Country Summaries
+        </span>
+      </div>
+      <div class="telemetry-actions">
+        <span class="telemetry-item">
+          <span class="telemetry-label">Query Speed:</span>
+          {{ "{:.2f}".format(query_time_ms) }} ms
+        </span>
+        <form method="post" action="{{ url_for('logout') }}">
+          <button class="logout-button" type="submit">Logout</button>
+        </form>
+      </div>
+    </section>
+    <header class="header">
+      <div class="brand-heading">
+        <svg class="brand-mark" viewBox="0 0 64 64" role="img" aria-label="COVID-19 virus and medical cross logo">
+          <defs>
+            <radialGradient id="virus-fill" cx="50%" cy="45%" r="65%">
+              <stop offset="0%" stop-color="#55dbea" stop-opacity=".38"/>
+              <stop offset="100%" stop-color="#178cae" stop-opacity=".08"/>
+            </radialGradient>
+          </defs>
+          <g fill="none" stroke="#80e9f2" stroke-linecap="round" stroke-width="2">
+            <path d="M32 3v9M32 52v9M3 32h9M52 32h9M11.5 11.5l6.4 6.4M46.1 46.1l6.4 6.4M52.5 11.5l-6.4 6.4M17.9 46.1l-6.4 6.4"/>
+            <circle cx="32" cy="32" r="20" fill="url(#virus-fill)" stroke-width="2.5"/>
+            <circle cx="32" cy="32" r="14" stroke="#9af2f4" stroke-opacity=".62"/>
+            <path d="M32 25v14M25 32h14" stroke="#d3ffff" stroke-width="3.5"/>
+          </g>
+          <g fill="#b5fbff" stroke="#071522" stroke-width="1">
+            <circle cx="32" cy="5" r="3"/><circle cx="32" cy="59" r="3"/>
+            <circle cx="5" cy="32" r="3"/><circle cx="59" cy="32" r="3"/>
+            <circle cx="13.5" cy="13.5" r="3"/><circle cx="50.5" cy="50.5" r="3"/>
+            <circle cx="50.5" cy="13.5" r="3"/><circle cx="13.5" cy="50.5" r="3"/>
+          </g>
+        </svg>
+        <div>
+          <h1>COVID-19 Big Data Analytics</h1>
+          <p class="subtitle">Monthly case averages with each country's latest cumulative totals.</p>
+        </div>
+      </div>
+    </header>
+
+    {% if not error and rows %}
+      <section class="watchlist-banner" id="outbreak-watchlist" aria-labelledby="watchlist-heading" role="region">
+        <div class="watchlist-heading">
+          <div>
+            <h2 id="watchlist-heading">Outbreak Watchlist</h2>
+            <p>Global Country Risk &amp; Daily Case Overview (All 187 Countries)</p>
+          </div>
+          <button class="dismiss-watchlist" id="dismiss-watchlist" type="button" aria-label="Dismiss outbreak watchlist">Dismiss</button>
+        </div>
+        {% if outbreak_watchlist %}
+          <ul class="watchlist-list">
+            {% for alert in outbreak_watchlist %}
+              <li>
+                  <button class="watchlist-item" type="button" data-country="{{ alert.country }}" aria-label="View detailed report for {{ alert.country|title }}">
+                    <strong>{{ alert.country|title }}</strong>
+                    <span>{{ alert.summary }}</span>
+                    <span class="risk-badge risk-{{ alert.risk_level|lower }}">{{ alert.risk_level }} risk</span>
+                  </button>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="watchlist-clear">No country data is available.</p>
+        {% endif %}
+      </section>
+    {% endif %}
+
+    {% if error %}
+      <section class="panel" role="alert">
+        <div class="notice error">{{ error }}</div>
+      </section>
+    {% elif not rows %}
+      <section class="panel">
+        <div class="notice">No Query 0 results are available. Run a query first.</div>
+      </section>
+    {% else %}
+      <section class="kpi-grid" aria-label="COVID-19 totals">
+        <article class="kpi-card">
+          <span class="kpi-label" id="affected-label">Global total affected</span>
+          <strong class="kpi-value" id="affected-value">0</strong>
+          <span class="kpi-detail">Confirmed cases</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label" id="died-label">Global total died</span>
+          <strong class="kpi-value" id="died-value">0</strong>
+          <span class="kpi-detail">Reported deaths</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label" id="survived-label">Global total survived</span>
+          <strong class="kpi-value" id="survived-value">0</strong>
+          <span class="kpi-detail" id="survival-rate">Survival rate · 0%</span>
+        </article>
+      </section>
+
+      <section class="panel dashboard-controls" aria-label="Chart and table options">
+        <div class="metric-control">
+          <label for="metric-sort">Rank and sort by</label>
+          <select class="metric-select" id="metric-sort">
+            <option value="average">Average New Cases</option>
+            <option value="affected">Total Affected</option>
+            <option value="deaths">Total Deaths</option>
+            <option value="survival">Survival Rate</option>
+          </select>
+        </div>
+        <span class="muted" id="dashboard-mode">Global totals · table sorted by average new cases.</span>
+      </section>
+
+      <section class="chart-grid" aria-label="COVID-19 charts">
+        <article class="panel chart-panel">
+          <h2 id="country-chart-title">All countries · Average New Cases</h2>
+          <div class="country-chart-scroll" id="country-chart-scroll">
+            <div class="chart-container country-chart-container" id="country-chart-container">
+              <canvas id="country-chart" role="img" aria-label="Interactive bar chart of COVID-19 country metrics"></canvas>
+            </div>
+          </div>
+        </article>
+        <article class="panel chart-panel">
+          <h2 id="global-chart-title">Global · survived vs. died</h2>
+          <div class="chart-container">
+            <canvas id="global-chart" role="img" aria-label="Doughnut chart comparing survived and died totals"></canvas>
+          </div>
+        </article>
+      </section>
+
+      <section class="chart-grid" aria-label="Country comparison and regional analysis">
+        <article class="panel chart-panel">
+          <h2 id="compare-chart-title">Country comparison</h2>
+          <div class="comparison-selectors">
+            <div class="comparison-select">
+              <label for="compare-country-a">Compare Country A</label>
+              <select id="compare-country-a">
+                {% for row in rows %}
+                  <option value="{{ row.country }}">{{ row.country|title }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="comparison-select">
+              <label for="compare-country-b">Compare Country B</label>
+              <select id="compare-country-b">
+                {% for row in rows %}
+                  <option value="{{ row.country }}">{{ row.country|title }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="chart-container">
+            <canvas id="compare-chart" role="img" aria-label="Grouped bar chart comparing two countries across four metrics"></canvas>
+          </div>
+        </article>
+        <article class="panel chart-panel">
+          <div class="toolbar">
+            <h2 id="region-chart-title">Regional Summary · {{ region_mode }}</h2>
+            <div>
+              <label class="region-filter-label" for="region-filter">Filter table by {{ region_mode }}</label>
+              <select class="region-filter" id="region-filter">
+                <option value="">All regions</option>
+                {% for region in regions %}
+                  <option value="{{ region }}">{{ region }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="chart-container">
+            <canvas id="region-chart" role="img" aria-label="Regional summary chart comparing affected, died, and survived totals"></canvas>
+          </div>
+        </article>
+      </section>
+
+      <section class="panel simulator-panel" aria-labelledby="simulator-heading">
+        <div class="toolbar">
+          <div>
+            <h2 id="simulator-heading">What-If 30-Day Impact Simulator</h2>
+            <p class="muted">Illustrative constant-rate scenario based on current average daily new cases; not an epidemiological forecast.</p>
+          </div>
+        </div>
+        <div class="simulator-layout">
+          <div class="simulator-controls">
+            <div class="simulator-control">
+              <label for="simulator-scope">Apply projection to</label>
+              <select class="simulator-select" id="simulator-scope">
+                <option value="global">Global totals</option>
+              </select>
+              <p class="simulator-hint" id="simulator-scope-hint">Select a country to project its average daily new cases.</p>
+            </div>
+            <div class="simulator-control">
+              <label for="intervention-strength">
+                <span>Intervention / Containment Strength (0% to 80%)</span>
+                <output class="simulator-strength" id="intervention-value" for="intervention-strength">30%</output>
+              </label>
+              <input class="simulator-range" id="intervention-strength" type="range" min="0" max="80" step="1" value="30" aria-describedby="intervention-hint">
+              <p class="simulator-hint" id="intervention-hint">Estimated reduction in average daily new cases.</p>
+            </div>
+            <div class="simulator-impact" role="status" aria-live="polite">
+              <span class="simulator-impact-label">Estimated Cases Prevented in 30 Days</span>
+              <strong class="simulator-impact-value" id="simulator-prevented-cases">0</strong>
+              <p class="simulator-impact-context" id="simulator-impact-context"></p>
+            </div>
+          </div>
+          <div class="simulator-chart-container">
+            <canvas id="simulator-chart" role="img" aria-label="Line chart comparing baseline and intervention 30-day cumulative case projections"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="results-heading">
+        <div class="toolbar">
+          <div>
+            <h2 id="results-heading">Country results</h2>
+            <span class="muted" id="results-count">{{ rows|length }} countries · month {{ rows[0].month }}</span>
+          </div>
+          <div class="toolbar-actions">
+            <div class="search-controls">
+              <input class="search" id="country-filter" type="search" list="country-options" placeholder="Search or select a country" aria-label="Search or select a country">
+              <datalist id="country-options">
+                {% for row in rows %}
+                  <option value="{{ row.country|title }}"></option>
+                {% endfor %}
+              </datalist>
+              <button class="button" id="reset-global" type="button" disabled>Reset to Global</button>
+            </div>
+            <button class="button download-button" id="download-csv" type="button">Download CSV Report</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="results">
+            <thead>
+              <tr>
+                <th>Country</th>
+                <th>{{ region_mode }}</th>
+                <th>Month</th>
+                <th>Average new cases</th>
+                <th>Total affected</th>
+                <th>Total died</th>
+                <th>Total survived</th>
+                <th>Case fatality rate</th>
+                <th>Recovery rate</th>
+                <th>Risk level</th>
+              </tr>
+            </thead>
+            <tbody id="results-body">
+              {% for row in rows %}
+                <tr>
+                  <td>{{ row.country|title }}</td>
+                  <td>{{ row.who_region }}</td>
+                  <td>{{ row.month }}</td>
+                  <td class="number">{{ "{:,.2f}".format(row.new_cases_avg) }}</td>
+                  <td class="number">{{ "{:,.0f}".format(row.total_affected) }}</td>
+                  <td class="number">{{ "{:,.0f}".format(row.total_died) }}</td>
+                  <td class="number">{{ "{:,.0f}".format(row.total_survived) }}</td>
+                  <td class="number">{{ "{:.2f}".format(row.case_fatality_rate) }}%</td>
+                  <td class="number">{{ "{:.2f}".format(row.recovery_rate) }}%</td>
+                  <td><span class="risk-badge risk-{{ row.risk_level|lower }}">{{ row.risk_level }}</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <dialog class="country-report-dialog" id="country-report" aria-labelledby="country-report-title">
+        <div class="country-report-content">
+          <div class="country-report-heading">
+            <div>
+              <p class="country-report-kicker">Detailed Country Report</p>
+              <h2 id="country-report-title"></h2>
+            </div>
+            <button class="button country-report-close" id="close-country-report" type="button" aria-label="Close country report">Close</button>
+          </div>
+          <dl class="country-report-grid">
+            <div class="country-report-stat"><dt>Confirmed</dt><dd id="report-confirmed"></dd></div>
+            <div class="country-report-stat"><dt>Deaths</dt><dd id="report-deaths"></dd></div>
+            <div class="country-report-stat"><dt>Recovered</dt><dd id="report-recovered"></dd></div>
+            <div class="country-report-stat"><dt>Active Cases</dt><dd id="report-active"></dd></div>
+            <div class="country-report-stat"><dt>Case Fatality Rate (CFR)</dt><dd id="report-cfr"></dd></div>
+            <div class="country-report-stat"><dt>Recovery Rate</dt><dd id="report-recovery-rate"></dd></div>
+            <div class="country-report-stat"><dt>WHO Region</dt><dd id="report-region"></dd></div>
+            <div class="country-report-stat"><dt>Risk Badge</dt><dd><span class="risk-badge" id="report-risk"></span></dd></div>
+          </dl>
+          <section class="country-report-chart-section" aria-labelledby="country-report-chart-heading">
+            <h3 id="country-report-chart-heading">Active, recovered, and death proportions</h3>
+            <div class="country-report-chart-container">
+              <canvas id="country-report-chart" role="img" aria-label="Bar chart comparing active, recovered, and death proportions"></canvas>
+            </div>
+          </section>
+          <section class="state-breakdown" aria-labelledby="state-breakdown-heading">
+            <h3 id="state-breakdown-heading">State / Province Breakdown</h3>
+            <p class="state-breakdown-message" id="state-breakdown-message" role="status" aria-live="polite"></p>
+            <div class="state-table-wrap" id="state-table-wrap" hidden>
+              <div class="state-search-controls">
+                <label class="state-search-label" for="state-search">Search state</label>
+                <input class="state-search" id="state-search" type="search" placeholder="Search state..." autocomplete="off">
+              </div>
+              <table class="state-table" id="state-table">
+                <thead>
+                  <tr>
+                    <th>State / Province</th>
+                    <th>Lat</th>
+                    <th>Long</th>
+                    <th>Confirmed</th>
+                    <th>Deaths</th>
+                    <th>Recovered</th>
+                    <th>Active</th>
+                  </tr>
+                </thead>
+                <tbody id="state-table-body"></tbody>
+              </table>
+            </div>
+          </section>
+          <div class="country-report-actions">
+            <button class="button download-button" id="download-country-report" type="button">Download Country Report (CSV)</button>
+          </div>
+        </div>
+      </dialog>
+
+      <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+      <script>
+        const countries = {{ rows|tojson }};
+        const regions = {{ regions|tojson }};
+        const regionMode = {{ region_mode|tojson }};
+        const numberFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
+        const chartColors = {
+          affected: "rgba(91, 196, 220, 0.82)",
+          died: "rgba(255, 128, 128, 0.82)",
+          survived: "rgba(76, 213, 170, 0.86)",
+          countryA: "rgba(91, 196, 220, 0.86)",
+          countryB: "rgba(255, 190, 86, 0.86)"
+        };
+        const metricOptions = {
+          average: { label: "Average New Cases", value: row => Number(row.new_cases_avg), decimals: 2 },
+          affected: { label: "Total Affected", value: row => Number(row.total_affected), decimals: 0 },
+          deaths: { label: "Total Deaths", value: row => Number(row.total_died), decimals: 0 },
+          survival: {
+            label: "Survival Rate",
+            value: row => row.total_affected ? Number(row.total_survived) / Number(row.total_affected) * 100 : 0,
+            decimals: 1
+          }
+        };
+        const countryFilter = document.getElementById("country-filter");
+        const metricSort = document.getElementById("metric-sort");
+        const regionFilter = document.getElementById("region-filter");
+        const resetButton = document.getElementById("reset-global");
+        const resultsBody = document.getElementById("results-body");
+        const countryReportDialog = document.getElementById("country-report");
+        const stateSearchInput = document.getElementById("state-search");
+        const compareCountryA = document.getElementById("compare-country-a");
+        const compareCountryB = document.getElementById("compare-country-b");
+        const simulatorScope = document.getElementById("simulator-scope");
+        const interventionStrength = document.getElementById("intervention-strength");
+        const interventionValue = document.getElementById("intervention-value");
+        const countryChartScroll = document.getElementById("country-chart-scroll");
+        const countryChartContainer = document.getElementById("country-chart-container");
+        let selectedCountry = null;
+        let visibleRows = [];
+        let countryReportChart = null;
+        let stateRequestId = 0;
+        let stateBreakdownRows = [];
+
+        function displayCountry(country) {
+          return country.split(" ").map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
+        }
+
+        const alphabeticallySortedCountries = [...countries].sort((left, right) =>
+          displayCountry(left.country).localeCompare(displayCountry(right.country))
+        );
+
+        function populateCountrySelectors() {
+          simulatorScope.replaceChildren();
+          const globalOption = document.createElement("option");
+          globalOption.value = "global";
+          globalOption.textContent = "Global totals";
+          simulatorScope.appendChild(globalOption);
+
+          [compareCountryA, compareCountryB].forEach(select => select.replaceChildren());
+          alphabeticallySortedCountries.forEach(country => {
+            const name = displayCountry(country.country);
+            const simulatorOption = document.createElement("option");
+            simulatorOption.value = `country:${country.country}`;
+            simulatorOption.textContent = name;
+            simulatorScope.appendChild(simulatorOption);
+
+            [compareCountryA, compareCountryB].forEach(select => {
+              const option = document.createElement("option");
+              option.value = country.country;
+              option.textContent = name;
+              select.appendChild(option);
+            });
+          });
+
+          if (alphabeticallySortedCountries.length) {
+            compareCountryA.value = alphabeticallySortedCountries[0].country;
+            compareCountryB.value = alphabeticallySortedCountries[
+              Math.min(1, alphabeticallySortedCountries.length - 1)
+            ].country;
+          }
+        }
+
+        function formatNumber(value, decimals) {
+          return new Intl.NumberFormat(undefined, {
+            minimumFractionDigits: decimals,
+            maximumFractionDigits: decimals
+          }).format(value);
+        }
+
+        function showCountryReport(country) {
+          const confirmed = Number(country.total_affected);
+          const deaths = Number(country.total_died);
+          const recovered = Number(country.total_survived);
+          const active = Number(country.active_cases);
+          document.getElementById("country-report-title").textContent =
+            `${displayCountry(country.country)} · Month ${country.month}`;
+          document.getElementById("report-confirmed").textContent = formatNumber(confirmed, 0);
+          document.getElementById("report-deaths").textContent = formatNumber(deaths, 0);
+          document.getElementById("report-recovered").textContent = formatNumber(recovered, 0);
+          document.getElementById("report-active").textContent = formatNumber(active, 0);
+          document.getElementById("report-cfr").textContent =
+            `${formatNumber(Number(country.case_fatality_rate), 2)}%`;
+          document.getElementById("report-recovery-rate").textContent =
+            `${formatNumber(Number(country.recovery_rate), 2)}%`;
+          document.getElementById("report-region").textContent = country.who_region || "Unavailable";
+          const riskBadge = document.getElementById("report-risk");
+          riskBadge.className = `risk-badge risk-${country.risk_level.toLowerCase()}`;
+          riskBadge.textContent = country.risk_level;
+
+          if (!countryReportDialog.open) countryReportDialog.showModal();
+          const proportions = confirmed
+            ? [active / confirmed * 100, recovered / confirmed * 100, deaths / confirmed * 100]
+            : [0, 0, 0];
+          if (!countryReportChart) {
+            countryReportChart = new Chart(document.getElementById("country-report-chart"), {
+              type: "bar",
+              data: {
+                labels: ["Active", "Recovered", "Deaths"],
+                datasets: [{
+                  label: "Share of confirmed cases",
+                  data: proportions,
+                  backgroundColor: [chartColors.affected, chartColors.survived, chartColors.died],
+                  borderRadius: 4
+                }]
+              },
+              options: {
+                indexAxis: "y",
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                  x: {
+                    beginAtZero: true,
+                    max: 100,
+                    ticks: {
+                      color: "#b8c8dc",
+                      callback: value => `${value}%`
+                    },
+                    grid: { color: "rgba(181, 205, 231, .12)" }
+                  },
+                  y: { ticks: { color: "#dce9f7" }, grid: { display: false } }
+                },
+                plugins: {
+                  legend: { display: false },
+                  tooltip: {
+                    callbacks: {
+                      label: context => `${context.parsed.x.toFixed(2)}% of confirmed cases`
+                    }
+                  }
+                }
+              }
+            });
+          } else {
+            countryReportChart.data.datasets[0].data = proportions;
+            countryReportChart.update();
+          }
+          requestAnimationFrame(() => countryReportChart.resize());
+          loadStateBreakdown(country);
+        }
+
+        async function loadStateBreakdown(country) {
+          const requestId = ++stateRequestId;
+          const message = document.getElementById("state-breakdown-message");
+          const tableWrap = document.getElementById("state-table-wrap");
+          const tableBody = document.getElementById("state-table-body");
+          stateBreakdownRows = [];
+          stateSearchInput.value = "";
+          message.hidden = false;
+          message.textContent = "Loading state/province data…";
+          tableWrap.hidden = true;
+          tableBody.replaceChildren();
+
+          try {
+            const response = await fetch(`/api/states/${encodeURIComponent(country.country)}`, {
+              headers: { Accept: "application/json" }
+            });
+            const payload = await response.json();
+            if (!response.ok) {
+              throw new Error(payload.error || `Request failed with status ${response.status}.`);
+            }
+            if (requestId !== stateRequestId) return;
+            if (!Array.isArray(payload.states)) {
+              throw new Error("The state data response has an invalid format.");
+            }
+            if (!payload.states.length) {
+              message.textContent = "Only national-level data is available for this country";
+              return;
+            }
+
+            stateBreakdownRows = payload.states;
+            tableWrap.hidden = false;
+            renderStateBreakdownRows();
+          } catch (error) {
+            if (requestId !== stateRequestId) return;
+            console.error("Unable to load state/province report data.", error);
+            message.textContent = "Unable to load state/province data. Please try again.";
+          }
+        }
+
+        function renderStateBreakdownRows() {
+          const searchTerm = stateSearchInput.value.trim().toLocaleLowerCase();
+          const message = document.getElementById("state-breakdown-message");
+          const tableBody = document.getElementById("state-table-body");
+          const filteredRows = stateBreakdownRows.filter(state =>
+            String(state.province_state || "").toLocaleLowerCase().includes(searchTerm)
+          );
+          tableBody.replaceChildren();
+
+          filteredRows.forEach(state => {
+            const row = document.createElement("tr");
+            const values = [
+              state.province_state || "Unknown",
+              state.lat,
+              state.long,
+              state.confirmed,
+              state.deaths,
+              state.recovered,
+              state.active
+            ];
+            values.forEach((value, index) => {
+              const cell = document.createElement("td");
+              if (index === 0) {
+                cell.textContent = value;
+              } else if (index === 1 || index === 2) {
+                const coordinate = Number(value);
+                cell.textContent = value !== null && value !== undefined && value !== ""
+                  && Number.isFinite(coordinate) ? coordinate.toFixed(4) : "—";
+              } else {
+                const number = Number(value);
+                cell.textContent = formatNumber(Number.isFinite(number) ? number : 0, 0);
+                cell.className = "number";
+              }
+              row.appendChild(cell);
+            });
+            tableBody.appendChild(row);
+          });
+          message.hidden = filteredRows.length > 0;
+          if (!filteredRows.length) {
+            message.textContent = searchTerm
+              ? "No states or provinces match your search."
+              : "Only national-level data is available for this country";
+          }
+        }
+
+        function selectCountry(country) {
+          countryFilter.value = country.country;
+          renderDashboard();
+          showCountryReport(country);
+        }
+
+        function summarize(rows) {
+          return rows.reduce((totals, row) => {
+            totals.affected += Number(row.total_affected);
+            totals.died += Number(row.total_died);
+            totals.survived += Number(row.total_survived);
+            return totals;
+          }, { affected: 0, died: 0, survived: 0 });
+        }
+
+        const globalTotals = summarize(countries);
+
+        function sortedCountries(source) {
+          const metric = metricOptions[metricSort.value];
+          return [...source].sort((left, right) =>
+            metric.value(right) - metric.value(left) ||
+            displayCountry(left.country).localeCompare(displayCountry(right.country))
+          );
+        }
+
+        function updateTable(rows) {
+          visibleRows = rows;
+          resultsBody.replaceChildren();
+          rows.forEach(row => {
+            const tableRow = document.createElement("tr");
+            tableRow.dataset.country = row.country;
+            tableRow.tabIndex = 0;
+            tableRow.setAttribute("aria-label", `View detailed report for ${displayCountry(row.country)}`);
+            const values = [
+              displayCountry(row.country),
+              row.who_region,
+              row.month,
+              formatNumber(Number(row.new_cases_avg), 2),
+              formatNumber(Number(row.total_affected), 0),
+              formatNumber(Number(row.total_died), 0),
+              formatNumber(Number(row.total_survived), 0),
+              `${formatNumber(Number(row.case_fatality_rate), 2)}%`,
+              `${formatNumber(Number(row.recovery_rate), 2)}%`
+            ];
+            values.forEach((value, index) => {
+              const cell = document.createElement("td");
+              cell.textContent = value;
+              if (index >= 3) cell.className = "number";
+              tableRow.appendChild(cell);
+            });
+            const riskCell = document.createElement("td");
+            const badge = document.createElement("span");
+            badge.className = `risk-badge risk-${row.risk_level.toLowerCase()}`;
+            badge.textContent = row.risk_level;
+            riskCell.appendChild(badge);
+            tableRow.appendChild(riskCell);
+            resultsBody.appendChild(tableRow);
+          });
+        }
+
+        function updateKpis(country, scopeRows) {
+          const totals = country ? {
+            affected: Number(country.total_affected),
+            died: Number(country.total_died),
+            survived: Number(country.total_survived)
+          } : summarize(scopeRows);
+          const scope = country ? displayCountry(country.country) : "Global";
+          const rate = totals.affected ? totals.survived / totals.affected * 100 : 0;
+          document.getElementById("affected-label").textContent = `${scope} total affected`;
+          document.getElementById("died-label").textContent = `${scope} total died`;
+          document.getElementById("survived-label").textContent = `${scope} total survived`;
+          document.getElementById("affected-value").textContent = numberFormat.format(totals.affected);
+          document.getElementById("died-value").textContent = numberFormat.format(totals.died);
+          document.getElementById("survived-value").textContent = numberFormat.format(totals.survived);
+          document.getElementById("survival-rate").textContent = `Survival rate · ${rate.toFixed(1)}%`;
+        }
+
+        const barChart = new Chart(document.getElementById("country-chart"), {
+          type: "bar",
+          data: { labels: [], datasets: [] },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: {
+                ticks: { color: "#b8c8dc", autoSkip: false, minRotation: 90, maxRotation: 90 },
+                grid: { display: false }
+              },
+              y: { beginAtZero: true, ticks: { color: "#b8c8dc" }, grid: { color: "rgba(181, 205, 231, .12)" } }
+            },
+            plugins: { legend: { display: false } }
+          }
+        });
+        const doughnutChart = new Chart(document.getElementById("global-chart"), {
+          type: "doughnut",
+          data: {
+            labels: ["Survived", "Died"],
+            datasets: [{
+              data: [globalTotals.survived, globalTotals.died],
+              backgroundColor: [chartColors.survived, chartColors.died],
+              borderColor: ["#0d1b2e", "#0d1b2e"],
+              borderWidth: 3
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: "bottom", labels: { color: "#dce9f7", padding: 20 } } }
+          }
+        });
+
+        const comparisonChart = new Chart(document.getElementById("compare-chart"), {
+          type: "bar",
+          data: {
+            labels: ["Total Affected", "Total Died", "Total Survived", "Avg Daily Cases"],
+            datasets: []
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            categoryPercentage: 0.72,
+            barPercentage: 0.82,
+            scales: {
+              x: { ticks: { color: "#b8c8dc", maxRotation: 25 }, grid: { display: false } },
+              y: { beginAtZero: true, ticks: { color: "#b8c8dc" }, grid: { color: "rgba(181, 205, 231, .12)" } }
+            },
+            plugins: { legend: { position: "bottom", labels: { color: "#dce9f7" } } }
+          }
+        });
+        const regionChart = new Chart(document.getElementById("region-chart"), {
+          type: "bar",
+          data: { labels: regions, datasets: [] },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            indexAxis: "y",
+            scales: {
+              x: { beginAtZero: true, ticks: { color: "#b8c8dc" }, grid: { color: "rgba(181, 205, 231, .12)" } },
+              y: { ticks: { color: "#b8c8dc" }, grid: { display: false } }
+            },
+            plugins: { legend: { position: "bottom", labels: { color: "#dce9f7" } } }
+          }
+        });
+        const simulatorDays = Array.from({ length: 31 }, (_, day) => day);
+        const simulatorChart = new Chart(document.getElementById("simulator-chart"), {
+          type: "line",
+          data: {
+            labels: simulatorDays.map(day => `Day ${day}`),
+            datasets: [
+              {
+                label: "Baseline Trend (No Action)",
+                data: [],
+                borderColor: "rgba(255, 116, 112, .95)",
+                borderDash: [8, 5],
+                borderWidth: 2,
+                pointRadius: 0,
+                tension: 0
+              },
+              {
+                label: "Projected Trend (With Intervention)",
+                data: [],
+                borderColor: "rgba(76, 213, 170, .98)",
+                borderWidth: 2.5,
+                pointRadius: 0,
+                tension: 0
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { intersect: false, mode: "index" },
+            scales: {
+              x: {
+                title: { display: true, text: "Projection day", color: "#b8c8dc" },
+                ticks: { color: "#b8c8dc", maxTicksLimit: 8 },
+                grid: { display: false }
+              },
+              y: {
+                beginAtZero: true,
+                title: { display: true, text: "Projected cumulative new cases", color: "#b8c8dc" },
+                ticks: { color: "#b8c8dc" },
+                grid: { color: "rgba(181, 205, 231, .12)" }
+              }
+            },
+            plugins: { legend: { position: "bottom", labels: { color: "#dce9f7" } } }
+          }
+        });
+
+        function updateCharts(country, scopeRows) {
+          const metric = metricOptions[metricSort.value];
+          const scopeTotals = summarize(scopeRows);
+          if (country) {
+            const name = displayCountry(country.country);
+            const values = [Number(country.total_survived), Number(country.total_died)];
+            setCountryChartWidth(values.length);
+            document.getElementById("country-chart-title").textContent = `${name} · Survived vs. Died`;
+            document.getElementById("global-chart-title").textContent = `${name} · Survived vs. Died`;
+            barChart.data.labels = ["Survived", "Died"];
+            barChart.data.datasets = [{
+              label: name,
+              data: values,
+              backgroundColor: [chartColors.survived, chartColors.died],
+              borderRadius: 5
+            }];
+            doughnutChart.data.labels = ["Survived", "Died"];
+            doughnutChart.data.datasets[0].data = values;
+            doughnutChart.data.datasets[0].backgroundColor = [chartColors.survived, chartColors.died];
+          } else {
+            const allCountries = sortedCountries(scopeRows);
+            setCountryChartWidth(allCountries.length);
+            const scopeTitle = scopeRows.length === countries.length
+              ? "All countries"
+              : `${scopeRows.length} countries`;
+            document.getElementById("country-chart-title").textContent = `${scopeTitle} · ${metric.label}`;
+            document.getElementById("global-chart-title").textContent = `${regionFilter.value || "Global"} · survived vs. died`;
+            barChart.data.labels = allCountries.map(row => displayCountry(row.country));
+            barChart.data.datasets = [{
+              label: metric.label,
+              data: allCountries.map(row => metric.value(row)),
+              backgroundColor: chartColors.affected,
+              borderRadius: 5
+            }];
+            doughnutChart.data.labels = ["Survived", "Died"];
+            doughnutChart.data.datasets[0].data = [scopeTotals.survived, scopeTotals.died];
+            doughnutChart.data.datasets[0].backgroundColor = [chartColors.survived, chartColors.died];
+          }
+          barChart.resize();
+          barChart.update();
+          doughnutChart.update();
+        }
+
+        function setCountryChartWidth(barCount) {
+          const width = Math.max(barCount * 28, countryChartScroll.clientWidth);
+          countryChartContainer.style.width = `${width}px`;
+        }
+
+        function updateComparisonChart(updateSurvivedDiedChart) {
+          const countryA = countries.find(row => row.country === compareCountryA.value);
+          const countryB = countries.find(row => row.country === compareCountryB.value);
+          const countryAName = displayCountry(countryA.country);
+          const countryBName = displayCountry(countryB.country);
+          const metrics = row => [
+            Number(row.total_affected),
+            Number(row.total_died),
+            Number(row.total_survived),
+            Number(row.new_cases_avg)
+          ];
+          comparisonChart.data.datasets = [
+            { label: countryAName, data: metrics(countryA), backgroundColor: chartColors.countryA, borderRadius: 4 },
+            { label: countryBName, data: metrics(countryB), backgroundColor: chartColors.countryB, borderRadius: 4 }
+          ];
+          document.getElementById("compare-chart-title").textContent =
+            `${countryAName} vs. ${countryBName}`;
+          comparisonChart.update();
+          if (updateSurvivedDiedChart) {
+            document.getElementById("global-chart-title").textContent =
+              `${countryAName} vs. ${countryBName} · Survived vs. Died`;
+            doughnutChart.data.labels = [
+              `${countryAName} survived`,
+              `${countryAName} died`,
+              `${countryBName} survived`,
+              `${countryBName} died`
+            ];
+            doughnutChart.data.datasets[0].data = [
+              Number(countryA.total_survived),
+              Number(countryA.total_died),
+              Number(countryB.total_survived),
+              Number(countryB.total_died)
+            ];
+            doughnutChart.data.datasets[0].backgroundColor = [
+              chartColors.survived,
+              chartColors.died,
+              chartColors.countryA,
+              chartColors.countryB
+            ];
+            doughnutChart.update();
+          }
+        }
+
+        function updateRegionChart(selectedRegion) {
+          const totalsByRegion = regions.map(region => {
+            const totals = summarize(countries.filter(row => row.who_region === region));
+            return { region, totals };
+          });
+          regionChart.data.labels = totalsByRegion.map(item => item.region);
+          regionChart.data.datasets = [
+            { label: "Affected", data: totalsByRegion.map(item => item.totals.affected), backgroundColor: chartColors.affected, borderRadius: 3 },
+            { label: "Died", data: totalsByRegion.map(item => item.totals.died), backgroundColor: chartColors.died, borderRadius: 3 },
+            { label: "Survived", data: totalsByRegion.map(item => item.totals.survived), backgroundColor: chartColors.survived, borderRadius: 3 }
+          ];
+          document.getElementById("region-chart-title").textContent = selectedRegion
+            ? `Regional Summary · ${regionMode} · ${selectedRegion} selected`
+            : `Regional Summary · ${regionMode}`;
+          regionChart.update();
+        }
+
+        function updateSimulator() {
+          const selectedProjectionCountry = simulatorScope.value.indexOf("country:") === 0
+            ? countries.find(row => `country:${row.country}` === simulatorScope.value)
+            : null;
+          const countryTarget = Boolean(selectedProjectionCountry);
+          document.getElementById("simulator-scope-hint").textContent = selectedProjectionCountry
+            ? `Country projection uses ${displayCountry(selectedProjectionCountry.country)}'s current average daily new cases.`
+            : "Select a country to project its average daily new cases.";
+
+          const averageDailyCases = countryTarget
+            ? Number(selectedProjectionCountry.new_cases_avg)
+            : countries.reduce((total, row) => total + Number(row.new_cases_avg), 0);
+          const strength = Number(interventionStrength.value) / 100;
+          const targetName = selectedProjectionCountry
+            ? displayCountry(selectedProjectionCountry.country)
+            : "Global";
+          const baseline = simulatorDays.map(day => averageDailyCases * day);
+          const projected = simulatorDays.map(day => averageDailyCases * (1 - strength) * day);
+
+          interventionValue.value = `${interventionStrength.value}%`;
+          interventionValue.textContent = `${interventionStrength.value}%`;
+          document.getElementById("simulator-prevented-cases").textContent =
+            formatNumber(averageDailyCases * 30 * strength, 0);
+          document.getElementById("simulator-impact-context").textContent =
+            `${targetName} · ${formatNumber(averageDailyCases, 2)} average daily new cases · ${interventionStrength.value}% intervention`;
+          simulatorChart.data.datasets[0].data = baseline;
+          simulatorChart.data.datasets[1].data = projected;
+          simulatorChart.update();
+        }
+
+        function renderDashboard() {
+          const query = countryFilter.value.trim().toLowerCase();
+          const scopeRows = regionFilter.value
+            ? countries.filter(row => row.who_region === regionFilter.value)
+            : countries;
+          selectedCountry = scopeRows.find(row =>
+            row.country.toLowerCase() === query || displayCountry(row.country).toLowerCase() === query
+          ) || null;
+          const filteredRows = sortedCountries(scopeRows).filter(row =>
+            !query || displayCountry(row.country).toLowerCase().includes(query) || row.country.toLowerCase().includes(query)
+          );
+          updateTable(filteredRows);
+          updateKpis(selectedCountry, scopeRows);
+          updateCharts(selectedCountry, scopeRows);
+          updateRegionChart(regionFilter.value);
+          updateSimulator();
+          resetButton.disabled = !selectedCountry;
+          document.getElementById("results-count").textContent =
+            `${filteredRows.length} of ${scopeRows.length} countries · month ${countries[0].month}`;
+          document.getElementById("dashboard-mode").textContent = selectedCountry
+            ? `Selected ${displayCountry(selectedCountry.country)} · table sorted by ${metricOptions[metricSort.value].label}.`
+            : `${regionFilter.value || "Global"} totals · table sorted by ${metricOptions[metricSort.value].label}.`;
+        }
+
+        countryFilter.addEventListener("input", () => {
+          renderDashboard();
+          if (selectedCountry) showCountryReport(selectedCountry);
+        });
+        resultsBody.addEventListener("click", event => {
+          const tableRow = event.target.closest("tr[data-country]");
+          if (!tableRow) return;
+          const country = countries.find(row => row.country === tableRow.dataset.country);
+          if (country) selectCountry(country);
+        });
+        resultsBody.addEventListener("keydown", event => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          const tableRow = event.target.closest("tr[data-country]");
+          if (!tableRow) return;
+          event.preventDefault();
+          const country = countries.find(row => row.country === tableRow.dataset.country);
+          if (country) selectCountry(country);
+        });
+        metricSort.addEventListener("change", renderDashboard);
+        regionFilter.addEventListener("change", renderDashboard);
+        simulatorScope.addEventListener("change", updateSimulator);
+        interventionStrength.addEventListener("input", updateSimulator);
+        compareCountryA.addEventListener("change", () => updateComparisonChart(true));
+        compareCountryB.addEventListener("change", () => updateComparisonChart(true));
+        stateSearchInput.addEventListener("input", renderStateBreakdownRows);
+        resetButton.addEventListener("click", () => {
+          countryFilter.value = "";
+          renderDashboard();
+        });
+        document.getElementById("dismiss-watchlist").addEventListener("click", () => {
+          document.getElementById("outbreak-watchlist").hidden = true;
+        });
+        document.getElementById("outbreak-watchlist").addEventListener("click", event => {
+          const button = event.target.closest("button[data-country]");
+          if (!button) return;
+          const country = countries.find(row => row.country === button.dataset.country);
+          if (country) selectCountry(country);
+        });
+        document.getElementById("close-country-report").addEventListener("click", () => {
+          countryReportDialog.close();
+        });
+        countryReportDialog.addEventListener("close", () => countryFilter.focus());
+        populateCountrySelectors();
+        updateComparisonChart();
+        function downloadCsv(filename, csvRows) {
+          const csv = csvRows.map(row => row.map(value =>
+            `"${String(value).replace(/"/g, '""')}"`
+          ).join(",")).join("\r\n");
+          const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = filename;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        document.getElementById("download-country-report").addEventListener("click", () => {
+          if (!selectedCountry) return;
+          const country = selectedCountry;
+          const activeCases = Number(country.active_cases);
+          const slug = country.country.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+          downloadCsv(`covid-19-${slug}-country-report.csv`, [
+            [
+              "Country", "Confirmed", "Deaths", "Recovered", "Active Cases",
+              "Case Fatality Rate (%)", "Recovery Rate (%)", "WHO Region", "Risk Level"
+            ],
+            [
+              displayCountry(country.country),
+              country.total_affected,
+              country.total_died,
+              country.total_survived,
+              activeCases,
+              country.case_fatality_rate,
+              country.recovery_rate,
+              country.who_region,
+              country.risk_level
+            ]
+          ]);
+        });
+        document.getElementById("download-csv").addEventListener("click", () => {
+          const headers = [
+            "Country", regionMode, "Month", "Average New Cases", "Total Affected", "Total Died",
+            "Total Survived", "Case Fatality Rate (%)", "Recovery Rate (%)", "Risk Level"
+          ];
+          const csvRows = [headers, ...visibleRows.map(row => [
+            displayCountry(row.country),
+            row.who_region,
+            row.month,
+            row.new_cases_avg,
+            row.total_affected,
+            row.total_died,
+            row.total_survived,
+            row.case_fatality_rate,
+            row.recovery_rate,
+            row.risk_level
+          ])];
+          downloadCsv("covid-19-query0-report.csv", csvRows);
+        });
+
+        renderDashboard();
+      </script>
+    {% endif %}
+  </main>
+</body>
+</html>

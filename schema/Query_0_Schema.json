@@ -1,0 +1,38 @@
+{
+  "type": "object",
+  "properties": {
+    "country": {
+      "type": "string"
+    },
+    "new_cases_avg": {
+      "type": "number"
+    },
+    "month": {
+      "type": "integer"
+    },
+    "total_affected": {
+      "type": "integer"
+    },
+    "total_died": {
+      "type": "integer"
+    },
+    "total_survived": {
+      "type": "integer"
+    },
+    "who_region": {
+      "type": "string"
+    },
+    "case_fatality_rate": {
+      "type": "number"
+    },
+    "recovery_rate": {
+      "type": "number"
+    },
+    "risk_level": {
+      "type": "string",
+      "enum": ["High", "Medium", "Low"]
+    }
+  }
+}
+
+
